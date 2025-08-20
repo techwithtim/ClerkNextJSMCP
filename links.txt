@@ -1,0 +1,2 @@
+https://github.com/scorecard-ai/scorecard-mcp/blob/main/frontend/app/.well-known/oauth-protected-resource/route.ts
+http://clerk.com/docs/mcp/connect-mcp-client

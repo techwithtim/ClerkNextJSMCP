@@ -1,95 +1,120 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
+
+import { useState } from 'react';
+import { SignedIn, SignedOut } from '@clerk/nextjs';
+import { useBookmarks } from '@/hooks/useBookmarks';
+import { CreateBookmarkData } from '@/types/bookmark';
+import BookmarkForm from '@/components/BookmarkForm';
+import BookmarkList from '@/components/BookmarkList';
+import styles from './page.module.css';
 
 export default function Home() {
-  return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol>
-          <li>
-            Get started by editing <code>src/app/page.tsx</code>.
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+  const {
+    bookmarks,
+    isLoading,
+    error,
+    addBookmark,
+    deleteBookmark,
+    refetch,
+  } = useBookmarks();
 
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.secondary}
-          >
-            Read our docs
-          </a>
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleAddBookmark = async (data: CreateBookmarkData) => {
+    try {
+      setIsSubmitting(true);
+      await addBookmark(data);
+      setShowAddForm(false);
+    } catch (error) {
+      // Error is handled by the hook and displayed below
+      console.error('Failed to add bookmark:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteBookmark = async (id: string) => {
+    if (confirm('Are you sure you want to delete this bookmark?')) {
+      try {
+        await deleteBookmark(id);
+      } catch (error) {
+        // Error is handled by the hook and displayed below
+        console.error('Failed to delete bookmark:', error);
+      }
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className={styles['loading-container']}>
+        <div className={styles['loading-content']}>
+          <div className={styles['loading-spinner']}></div>
+          <p>Loading bookmarks...</p>
         </div>
-      </main>
-      <footer className={styles.footer}>
-        <a
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <SignedIn>
+        <div className="container">
+          {/* Header */}
+          <div className={styles['page-header']}>
+            <div className={styles['header-content']}>
+              <div className={styles['header-text']}>
+                <h1>Bookmark Manager</h1>
+                <p>Organize and manage your favorite links, articles, and resources</p>
+              </div>
+              <div className={styles['header-button']}>
+                <button
+                  onClick={() => setShowAddForm(!showAddForm)}
+                  className="btn btn-primary"
+                >
+                  {showAddForm ? 'Cancel' : 'Add Bookmark'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Error Display */}
+          {error && (
+            <div className={styles['error-message']}>
+              <p>Error: {error}</p>
+              <button onClick={refetch} className="btn btn-secondary">
+                Retry
+              </button>
+            </div>
+          )}
+
+          {/* Add Bookmark Form */}
+          {showAddForm && (
+            <div className={styles['form-section']}>
+              <BookmarkForm 
+                onSubmit={handleAddBookmark} 
+                isSubmitting={isSubmitting}
+              />
+            </div>
+          )}
+
+          {/* Bookmarks List */}
+          <BookmarkList
+            bookmarks={bookmarks}
+            onDelete={handleDeleteBookmark}
           />
-          Learn
-        </a>
-        <a
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        </div>
+      </SignedIn>
+
+      <SignedOut>
+        <div className={styles['signout-container']}>
+          <div className={styles['signout-content']}>
+            <p className={styles['signout-text']}>
+              Sign in to start organizing your bookmarks and favorite links
+            </p>
+          </div>
+        </div>
+      </SignedOut>
     </div>
   );
 }
